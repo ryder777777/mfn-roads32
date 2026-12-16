@@ -26,7 +26,8 @@ def solve():
             hubs = nums[pos:pos + S]; pos += S
             # edges: three parallel slices
             edges = nums[pos:pos + 3 * M]; pos += 3 * M
-            # CSR build (counting sort)
+            # Build CSR adjacency by counting outgoing edges, then placing
+            # each edge into its source vertex's contiguous destination slice.
             out_deg = [0] * N
             for i in range(M):
                 out_deg[edges[3 * i]] += 1
@@ -35,12 +36,12 @@ def solve():
                 offsets[i + 1] = offsets[i] + out_deg[i]
             cursor = offsets[:]  # copy for placement
             dst = [0] * M
-            wgt = [0] * M
+            weight = [0] * M
             for i in range(M):
                 u = edges[3 * i]
                 p = cursor[u]
                 dst[p] = edges[3 * i + 1]
-                wgt[p] = edges[3 * i + 2]
+                weight[p] = edges[3 * i + 2]
                 cursor[u] = p + 1
 
             INF = 1 << 62
@@ -50,23 +51,32 @@ def solve():
             for h in hubs:
                 dist[h] = 0
             heapq.heapify(heap)
+            off = offsets
+            dstd = dst
+            wgts = weight
+            heappush = heapq.heappush
+            heappop = heapq.heappop
+            app = out.append
             cnt = 0
             total = 0
             while heap:
-                d, u = heapq.heappop(heap)
+                d, u = heappop(heap)
                 if visited[u]:
                     continue
                 visited[u] = True
                 cnt += 1
                 total += d
-                for p in range(offsets[u], offsets[u + 1]):
-                    v = dst[p]
+                p = off[u]
+                pe = off[u + 1]
+                while p < pe:
+                    v = dstd[p]
                     if not visited[v]:
-                        nd = d + wgt[p]
+                        nd = d + wgts[p]
                         if nd < dist[v]:
                             dist[v] = nd
-                            heapq.heappush(heap, (nd, v))
-            out.append(f"{cnt} {total}")
+                            heappush(heap, (nd, v))
+                    p += 1
+            app(str(cnt) + " " + str(total))
         with open(os.path.join(output_dir, in_fn[:-3] + ".out"), "w") as f:
             f.write("\n".join(out) + "\n")
 
